@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>使用统计 · 查价器</title>
+<style>
+  :root{--bg:#f3f6fb;--card:#fff;--ink:#182230;--sub:#7b8798;--line:#e8edf4;
+    --brand:#2563eb;--brand-2:#1e40af;--soft:#eaf1ff;--ok:#16a34a;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,42,86,.06)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.55;padding:0 0 50px;
+    background:radial-gradient(900px 320px at 50% -120px,#dfeaff 0%,rgba(223,234,255,0) 70%),var(--bg)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px}
+  header{padding:24px 4px 16px;display:flex;align-items:center;gap:12px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#4f8bff,#1d4ed8);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;
+    box-shadow:0 6px 16px rgba(37,99,235,.28)}
+  header h1{font-size:18px;margin:0;font-weight:750}
+  header .sub{font-size:12px;color:var(--sub);margin-top:2px}
+  .refresh{margin-left:auto;border:1px solid var(--brand);color:var(--brand);background:#fff;
+    border-radius:9px;padding:7px 13px;font-size:13px;font-weight:650;cursor:pointer}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px 15px;box-shadow:var(--shadow)}
+  .kpi .n{font-size:30px;font-weight:800;color:var(--brand-2);line-height:1.1}
+  .kpi .l{font-size:12px;color:var(--sub);margin-top:5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    padding:18px 16px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 14px;color:#334155;font-weight:750}
+  .row{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .row .nm{width:118px;flex-shrink:0;font-size:13px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .bar{flex:1;background:#f1f5f9;border-radius:7px;height:20px;overflow:hidden;position:relative}
+  .row .bar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#2563eb);border-radius:7px;min-width:2px}
+  .row .v{width:44px;text-align:right;font-size:13px;font-weight:700;color:var(--brand-2)}
+  .trend{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:8px;overflow-x:auto}
+  .trend .col{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .trend .col .b{width:100%;max-width:30px;background:linear-gradient(180deg,#60a5fa,#2563eb);
+    border-radius:6px 6px 0 0;min-height:3px}
+  .trend .col .d{font-size:10px;color:var(--sub);margin-top:5px;white-space:nowrap}
+  .trend .col .n{font-size:10px;color:var(--brand-2);font-weight:700}
+  .empty{color:var(--sub);font-size:13px;text-align:center;padding:22px 0}
+  .note{font-size:12px;color:var(--sub);line-height:1.7;margin-top:4px}
+  .stamp{text-align:center;font-size:11px;color:#aab3c0;margin-top:8px}
+  a.link{color:var(--brand);font-size:13px;text-decoration:none}
+  @media(max-width:520px){ .cards{grid-template-columns:repeat(3,1fr)} .kpi .n{font-size:24px} .row .nm{width:96px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">数</div>
+    <div><h1>查价器 · 使用统计</h1><div class="sub">团队使用情况一览</div></div>
+    <button class="refresh" id="refresh">刷新</button>
+  </header>
+
+  <div class="cards">
+    <div class="kpi"><div class="n" id="kPv">-</div><div class="l">打开次数</div></div>
+    <div class="kpi"><div class="n" id="kQuery">-</div><div class="l">查询次数</div></div>
+    <div class="kpi"><div class="n" id="kCopy">-</div><div class="l">复制条数</div></div>
+  </div>
+
+  <div class="card">
+    <h2>近 14 天趋势（每日查询次数）</h2>
+    <div class="trend" id="trend"></div>
+  </div>
+
+  <div class="card">
+    <h2>查得最多的仓库</h2>
+    <div id="rankWh"></div>
+  </div>
+
+  <div class="card">
+    <h2>查得最多的渠道</h2>
+    <div id="rankCh"></div>
+  </div>
+
+  <div class="card">
+    <h2>单条复制最多（仓库 × 渠道）</h2>
+    <div id="rankPair"></div>
+  </div>
+
+  <div class="card">
+    <h2>常用话术勾选</h2>
+    <div id="rankPhrase"></div>
+  </div>
+
+  <div class="card">
+    <div class="note">
+      数据由每位使用者的设备上报后汇总，可能有几分钟延迟；个别设备未联网时会产生少量漏记。<br>
+      统计仅含使用次数，<b>不记录使用者身份或查询内容明细</b>。
+      <div style="margin-top:8px"><a class="link" href="index.html">← 返回查价页</a></div>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var API='https://api.github.com/repos/sugera1/send-price/contents/stats.json';
+
+  function topN(obj,n){
+    var a=Object.keys(obj||{}).map(function(k){return {k:k,v:obj[k]}});
+    a.sort(function(x,y){return y.v-x.v});
+    return a.slice(0,n||8);
+  }
+  function renderRank(el,arr,total){
+    if(!arr.length){ el.innerHTML='<div class="empty">暂无数据</div>'; return }
+    var max=arr[0].v||1;
+    el.innerHTML=arr.map(function(x){
+      var pct=Math.round(x.v/max*100);
+      return '<div class="row"><div class="nm" title="'+x.k+'">'+x.k+'</div>'+
+        '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+        '<div class="v">'+x.v+'</div></div>';
+    }).join('');
+  }
+  function renderTrend(days){
+    var keys=Object.keys(days||{}).sort().slice(-14);
+    if(!keys.length){ $('#trend').innerHTML='<div class="empty">暂无数据</div>'; return }
+    var vals=keys.map(function(k){return (days[k].query||0)});
+    var max=Math.max.apply(null,vals.concat([1]));
+    $('#trend').innerHTML=keys.map(function(k,i){
+      var h=Math.max(3,Math.round(vals[i]/max*118));
+      var label=k.slice(5).replace('-','/');
+      return '<div class="col"><div class="n">'+(vals[i]||'')+'</div>'+
+        '<div class="b" style="height:'+h+'px"></div><div class="d">'+label+'</div></div>';
+    }).join('');
+  }
+  function show(data){
+    var t=data.total||{};
+    $('#kPv').textContent=t.pv||0;
+    $('#kQuery').textContent=t.query||0;
+    $('#kCopy').textContent=t.copy||0;
+    renderTrend(data.days);
+    renderRank($('#rankWh'),topN(data.warehouse));
+    renderRank($('#rankCh'),topN(data.channel));
+    renderRank($('#rankPair'),topN(data.copyPair));
+    renderRank($('#rankPhrase'),topN(data.phrase));
+    if(data.updated){
+      var d=new Date(data.updated);
+      $('#stamp').textContent='最后更新：'+d.toLocaleString('zh-CN');
+    }
+  }
+  async function load(){
+    try{
+      var r=await fetch(API+'?_='+Date.now(),{cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      var j=await r.json();
+      var bin=atob((j.content||'').replace(/\s/g,'')), bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      show(JSON.parse(new TextDecoder('utf-8').decode(bytes)));
+    }catch(e){
+      $('#stamp').textContent='读取统计失败：'+(e&&e.message?e.message:e);
+    }
+  }
+  $('#refresh').onclick=load;
+  load();
+})();
+</script>
+</body>
+</html>

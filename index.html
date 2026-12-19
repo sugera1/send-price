@@ -282,6 +282,7 @@
 <script src="data.js"></script>
 <script src="_datecheck.js"></script>
 <script src="gh-data.js"></script>
+<script src="stats.js"></script>
 <script>
 (function(){
   var $=function(s){return document.querySelector(s)};
@@ -409,7 +410,7 @@
       var tx=document.createElement('div'); tx.className='pt'; tx.textContent=p.text;
       body.appendChild(nm); body.appendChild(tx);
       lab.appendChild(cb); lab.appendChild(body);
-      cb.addEventListener('change',function(){ phraseSel[p.id]=cb.checked; renderPhrases() });
+      cb.addEventListener('change',function(){ phraseSel[p.id]=cb.checked; if(cb.checked&&window.PriceStats) window.PriceStats.track('phrase',{id:p.name}); renderPhrases() });
       box.appendChild(lab);
     });
   }
@@ -480,6 +481,9 @@
     if(!channels.length){ toast('请至少选择一个渠道'); return }
     var adj=parseFloat(duty==='含税'?$('#adjTax').value:$('#adjDuty').value)||0;  // 带符号：正加负减，0不调
 
+    // 统计：记录一次查询（选中的仓库 + 渠道）
+    if(window.PriceStats) window.PriceStats.track('query',{wh:w.label,channels:channels.slice()});
+
     var results=[];
     channels.forEach(function(channel){
       d.PRICE_ROWS.forEach(function(line){
@@ -529,7 +533,11 @@
 
     var texts=results.map(function(r){return buildLine(r,w,r.channel,duty).full});
     box.querySelectorAll('.copyone').forEach(function(btn){
-      btn.onclick=function(){ copyText(withTail(texts[parseInt(btn.dataset.i)])) };
+      btn.onclick=function(){
+        var idx=parseInt(btn.dataset.i), r=results[idx];
+        if(window.PriceStats) window.PriceStats.track('copy',{wh:r.wh,channel:r.channel});
+        copyText(withTail(texts[idx]));
+      };
     });
     // 智能复制：未勾选=复制全部；勾选后=复制所选。文案实时提示当前行为
     var picks=Array.prototype.slice.call(box.querySelectorAll('.pick'));
@@ -548,6 +556,7 @@
     $('#copySmart').onclick=function(){
       var chosen=picks.filter(function(p){return p.checked}).map(function(p){return texts[parseInt(p.dataset.i)]});
       var arr=chosen.length?chosen:texts;
+      if(window.PriceStats) window.PriceStats.track('copyAll',{count:arr.length});
       copyText(withTail(arr.join('\n\n')));
     };
   }
