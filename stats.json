@@ -1,13 +1,19 @@
 {
   "total": {
-    "pv": 0,
+    "pv": 1,
     "query": 0,
     "copy": 0
   },
-  "days": {},
+  "days": {
+    "2026-12-19": {
+      "pv": 1,
+      "query": 0,
+      "copy": 0
+    }
+  },
   "warehouse": {},
   "channel": {},
   "copyPair": {},
   "phrase": {},
-  "updated": ""
+  "updated": "2026-12-19T09:17:08.681Z"
 }
