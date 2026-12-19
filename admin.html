@@ -119,7 +119,7 @@
 
   <div class="card">
     <h2><span class="no">2</span>管理口令</h2>
-    <input type="password" class="pw" id="pw" placeholder="输入管理口令" autocomplete="off">
+    <input type="text" class="pw" id="pw" placeholder="输入管理口令（中文或字母均可）" autocomplete="off">
     <div class="hint" style="margin-top:8px">口令由管理员告知，知道口令即可上传更新，无需 GitHub 令牌。此页面为内部管理端，请勿外传链接与口令。</div>
   </div>
 
@@ -149,7 +149,7 @@
   var $=function(s){return document.querySelector(s)};
   // GitHub 仓库配置：管理端用内置令牌把 data.json 写回该仓库
   var GH_OWNER='sugera1', GH_REPO='send-price', GH_BRANCH='main', GH_PATH='data.json';
-  var ADMIN_KEY='深圳五虎';               // 管理口令：知道口令即视为可信
+  var ADMIN_KEYS=['深圳五虎','send2026'];  // 管理口令：中文或字母口令均可，知道即视为可信
   var BUILTIN_TOKEN=["github_p","at_11CYO","NQ2Y0o6d","gKuNDkgD","Q_CDtozw","9b1yaXY9","c36hR2UQ","Xcdj4oJh","iYKdW0tP","siYcJBO5","5UGQMX4G","ZOzCX"].join("");  // 部署时注入分段拼接表达式，避免明文密钥被 GitHub 拦截
   var priceFile=null, schedFile=null, priceWeekOk=false, schedWeekOk=false;
 
@@ -288,7 +288,7 @@
 
   $('#doUpdate').onclick=async function(){
     var pw=$('#pw').value.trim();
-    if(pw!==ADMIN_KEY){ setStatus('err','✗ 管理口令不正确，请重试。'); return }
+    if(ADMIN_KEYS.indexOf(pw)<0){ setStatus('err','✗ 管理口令不正确，请重试。'); return }
     if(!BUILTIN_TOKEN || BUILTIN_TOKEN.indexOf('github_pat_')!==0){
       setStatus('err','✗ 内置令牌未配置，请联系管理员用首次部署页重新上传。'); return
     }
