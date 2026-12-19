@@ -2,13 +2,13 @@
   "total": {
     "pv": 4,
     "query": 4,
-    "copy": 0
+    "copy": 6
   },
   "days": {
     "2026-12-19": {
       "pv": 4,
       "query": 4,
-      "copy": 0
+      "copy": 6
     }
   },
   "warehouse": {
@@ -23,5 +23,5 @@
   },
   "copyPair": {},
   "phrase": {},
-  "updated": "2026-12-19T10:26:27.631Z"
+  "updated": "2026-12-19T10:26:34.718Z"
 }
