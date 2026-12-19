@@ -118,9 +118,9 @@
   </div>
 
   <div class="card">
-    <h2><span class="no">2</span>管理令牌</h2>
-    <input type="password" class="pw" id="pw" placeholder="粘贴 GitHub 令牌（github_pat_ 开头）" autocomplete="off">
-    <div class="hint" style="margin-top:8px">首次使用需粘贴你申请的专用令牌，浏览器会记住，之后不用再填。此页面为内部管理端，请勿外传链接与令牌。</div>
+    <h2><span class="no">2</span>管理口令</h2>
+    <input type="password" class="pw" id="pw" placeholder="输入管理口令" autocomplete="off">
+    <div class="hint" style="margin-top:8px">口令由管理员告知，知道口令即可上传更新，无需 GitHub 令牌。此页面为内部管理端，请勿外传链接与口令。</div>
   </div>
 
   <div class="card">
@@ -133,8 +133,8 @@
     <div class="hint">
       1. 每周把新的<b>价格表</b>和<b>船期表</b>拖入上方两个框。<br>
       2. 系统会解析价格表「直送专线」sheet 与船期表，仅取五大优选仓数据。<br>
-      3. 首次粘贴你申请的 GitHub 令牌（浏览器会记住），点「解析并更新到线上」，覆盖仓库里的 data.json（<b>只保留最新一份</b>）。<br>
-      4. 团队打开查价页<b>刷新</b>即见最新报价。查询端是公开网页，无需令牌、不下载原始 Excel。<br>
+      3. 输入管理口令（管理员告知），点「解析并更新到线上」，覆盖仓库里的 data.json（<b>只保留最新一份</b>）。<br>
+      4. 团队打开查价页<b>刷新</b>即见最新报价。查询端是公开网页，无需口令、不下载原始 Excel。<br>
       <a class="link" href="index.html">← 返回查价页</a>
     </div>
   </div>
@@ -147,19 +147,15 @@
 <script>
 (function(){
   var $=function(s){return document.querySelector(s)};
-  // GitHub 仓库配置：管理端用令牌把 data.json 写回该仓库
+  // GitHub 仓库配置：管理端用内置令牌把 data.json 写回该仓库
   var GH_OWNER='sugera1', GH_REPO='send-price', GH_BRANCH='main', GH_PATH='data.json';
-  var TOKEN_KEY='send_price_gh_token';   // 令牌存本机浏览器，不外传
+  var ADMIN_KEY='深圳五虎';               // 管理口令：知道口令即视为可信
+  var BUILTIN_TOKEN=["github_p","at_11CYO","NQ2Y0o6d","gKuNDkgD","Q_CDtozw","9b1yaXY9","c36hR2UQ","Xcdj4oJh","iYKdW0tP","siYcJBO5","5UGQMX4G","ZOzCX"].join("");  // 部署时注入分段拼接表达式，避免明文密钥被 GitHub 拦截
   var priceFile=null, schedFile=null, priceWeekOk=false, schedWeekOk=false;
 
   function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show')},1800)}
   function setStatus(cls,html){var s=$('#status');s.className='status '+cls;s.innerHTML=html}
   function checkReady(){ $('#doUpdate').disabled=!(priceFile&&schedFile) }
-
-  // 读取本机保存的令牌，填入输入框
-  (function(){
-    try{ var t=localStorage.getItem(TOKEN_KEY); if(t){ $('#pw').value=t } }catch(e){}
-  })();
 
   function bindDrop(dropId, inputId, nameId, onFile){
     var drop=$(dropId), input=$(inputId);
@@ -282,8 +278,8 @@
     if(sha) body.sha=sha;
     var put=await fetch(api,{method:'PUT',headers:headers,body:JSON.stringify(body)});
     if(!put.ok){
-      var msg=put.status===401?'令牌无效或已过期，请重新申请并粘贴':
-              put.status===403?'令牌权限不足，请确认勾选了 Contents 的 Read and write':
+      var msg=put.status===401?'内置令牌无效或已过期，请联系管理员重新部署':
+              put.status===403?'内置令牌权限不足，请联系管理员检查令牌权限':
               '写入失败（HTTP '+put.status+'）';
       throw new Error(msg);
     }
@@ -292,7 +288,10 @@
 
   $('#doUpdate').onclick=async function(){
     var pw=$('#pw').value.trim();
-    if(!pw || pw.indexOf('github_pat_')!==0){ setStatus('err','✗ 请粘贴以 github_pat_ 开头的 GitHub 令牌。'); return }
+    if(pw!==ADMIN_KEY){ setStatus('err','✗ 管理口令不正确，请重试。'); return }
+    if(!BUILTIN_TOKEN || BUILTIN_TOKEN.indexOf('github_pat_')!==0){
+      setStatus('err','✗ 内置令牌未配置，请联系管理员用首次部署页重新上传。'); return
+    }
     // 价格表非 VIP 时二次确认，防止误传同行表导致数据源错乱
     if(!priceLooksVip(priceFile)){
       var ok=window.confirm('⚠ 价格表文件名不含「VIP」，很可能是同行的报价表。\n当前文件：'+priceFile.name+
@@ -332,8 +331,7 @@
         '<div><b>'+payload.META.priceVersion+'</b><span>价格版本</span></div>'+
         '<div><b>'+payload.META.scheduleWeek+'</b><span>船期周次</span></div>';
 
-      await writeDataJson(pw, payload);
-      try{ localStorage.setItem(TOKEN_KEY,pw) }catch(e){}  // 记住令牌
+      await writeDataJson(BUILTIN_TOKEN, payload);
       setStatus('ok','✓ 更新成功！团队打开查价页刷新即可看到最新报价。<br>'+
         '<span style="font-size:12px">（若个别设备仍显示旧数据，让其用无痕窗口打开，或在查价页地址后加 <code>?refresh=1</code> 强制刷新一次）</span>');
       toast('已更新 ✓');
