@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>报价更新 · 管理端</title>
+<style>
+  :root{--bg:#f3f6fb;--card:#fff;--ink:#182230;--sub:#7b8798;--line:#e8edf4;
+    --brand:#2563eb;--brand-2:#1e40af;--soft:#eaf1ff;--ok:#16a34a;--warn:#ea580c;--err:#dc2626;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,42,86,.06)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.55;padding:0 0 60px;
+    background:radial-gradient(900px 320px at 50% -120px,#dfeaff 0%,rgba(223,234,255,0) 70%),var(--bg)}
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px}
+  header{padding:26px 4px 18px;display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#4f8bff,#1d4ed8);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;
+    box-shadow:0 6px 16px rgba(37,99,235,.28)}
+  header h1{font-size:18px;margin:0;font-weight:750}
+  header .sub{font-size:12px;color:var(--sub);margin-top:2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    padding:20px 18px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 14px;color:#334155;display:flex;align-items:center;gap:8px}
+  .card h2 .no{width:20px;height:20px;border-radius:6px;background:var(--soft);color:var(--brand);
+    font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .drop{border:2px dashed #cbd8ee;border-radius:12px;padding:22px 16px;text-align:center;
+    background:#fafcff;transition:.15s;cursor:pointer}
+  .drop.hover{border-color:var(--brand);background:var(--soft)}
+  .drop.filled{border-style:solid;border-color:#a7c4ff;background:#f4f8ff}
+  .drop .ic{font-size:26px;color:var(--brand);margin-bottom:6px}
+  .drop .t{font-size:14px;font-weight:650;color:#475569}
+  .drop .s{font-size:12px;color:var(--sub);margin-top:4px}
+  .drop .fname{font-size:13px;color:var(--brand-2);font-weight:650;margin-top:6px;word-break:break-all}
+  .drop .fname.warn{color:var(--err)}
+  .drop .alert{display:none;margin-top:9px;padding:9px 11px;border-radius:9px;background:#fef2f2;color:#991b1b;
+    border:1px solid #fecaca;font-size:12px;font-weight:600;line-height:1.55;text-align:left}
+  .drop .alert.show{display:block}
+  .vip-banner{display:flex;align-items:flex-start;gap:10px;border:1px solid #fed7aa;border-radius:13px;
+    background:linear-gradient(180deg,#fff7ed,#fffaf5);padding:13px 14px;margin:0 0 14px;
+    box-shadow:0 6px 18px rgba(234,88,12,.08)}
+  .vip-banner.hide{display:none}
+  .vip-banner .ic{font-size:19px;line-height:1.2}
+  .vip-banner b{display:block;color:#9a3412;font-size:14px;font-weight:800}
+  .must-vip{display:inline-block;background:#ea580c;color:#fff;border-radius:6px;padding:2px 7px;
+    font-size:11px;font-weight:800;letter-spacing:.3px;vertical-align:middle;margin-left:4px}
+  .must-vip.ok{background:#16a34a}
+  .drop.vip-drop{border-color:#fb923c;background:#fffaf5}
+  .drop.vip-drop .t{color:#9a3412}
+  .drop.ok{border-color:#86efac;background:#f0fdf4;border-style:solid}
+  .drop.ok .t{color:#166534}
+  .drop.err{border-color:#fca5a5;background:#fff5f5;border-style:solid}
+  .drop.err .t{color:#991b1b}
+  .drop .weeknote{display:none;margin-top:9px;padding:9px 11px;border-radius:9px;font-size:12px;line-height:1.55;text-align:left}
+  .drop .weeknote.show{display:block}
+  .weeknote.bad{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-weight:600}
+  .weeknote.good{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+  .drop input{display:none}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row .drop{flex:1;min-width:220px}
+  .btn{width:100%;border:0;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-size:16px;font-weight:750;
+    padding:14px;border-radius:12px;cursor:pointer;box-shadow:0 8px 20px rgba(37,99,235,.3);letter-spacing:.3px}
+  .btn:disabled{background:#cbd5e1;box-shadow:none;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand);box-shadow:none}
+  .status{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.7;display:none}
+  .status.info{display:block;background:#f4f8ff;color:#475569;border:1px solid #dbe7ff}
+  .status.ok{display:block;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+  .status.err{display:block;background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+  .stat{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
+  .stat div{background:#fafcff;border:1px solid var(--line);border-radius:9px;padding:8px 14px}
+  .stat b{font-size:18px;color:var(--brand-2)}
+  .stat span{font-size:12px;color:var(--sub);margin-left:5px}
+  .hint{font-size:12px;color:var(--sub);line-height:1.75}
+  .hint code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:11px}
+  a.link{color:var(--brand);font-size:13px;text-decoration:none}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(10px);background:#182230;color:#fff;
+    padding:11px 20px;border-radius:24px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .pw{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;outline:none}
+  .pw:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">价</div>
+    <div><h1>报价更新 · 管理端</h1><div class="sub">上传当周价格表 + 船期表，自动解析并覆盖更新</div></div>
+  </header>
+
+  <div class="vip-banner" id="vipBanner">
+    <div class="ic">⚠️</div>
+    <div><b>价格表只传 VIP 版，不要传同行报价表！</b></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">1</span>上传两个 Excel</h2>
+    <div class="row">
+      <div class="drop vip-drop" id="dropPrice">
+        <div class="ic">📄</div>
+        <div class="t">价格表<span class="must-vip" id="vipBadge">必须 VIP</span></div>
+        <div class="s">只传 VIP 表 · 纽酷国际-美线FBA-VIP-xx.xx.xlsx</div>
+        <div class="fname" id="priceName"></div>
+        <div class="alert" id="priceWarn">⚠ 文件名里没有「VIP」，很可能是传成了同行的报价表。请核对文件名，传错会导致整份数据源出错！</div>
+        <div class="weeknote" id="priceWeekNote"></div>
+        <input type="file" id="filePrice" accept=".xlsx,.xls">
+      </div>
+      <div class="drop" id="dropSched">
+        <div class="ic">📄</div>
+        <div class="t">船期表</div>
+        <div class="s">点击选择或拖入 · 2026年 WKxx 船期表.xlsx</div>
+        <div class="fname" id="schedName"></div>
+        <div class="weeknote" id="schedWeekNote"></div>
+        <input type="file" id="fileSched" accept=".xlsx,.xls">
+      </div>
+    </div>
+    <div class="weeknote" id="pairNote" style="margin-top:12px"></div>
+    <div class="stat" id="stat"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">2</span>管理令牌</h2>
+    <input type="password" class="pw" id="pw" placeholder="粘贴 GitHub 令牌（github_pat_ 开头）" autocomplete="off">
+    <div class="hint" style="margin-top:8px">首次使用需粘贴你申请的专用令牌，浏览器会记住，之后不用再填。此页面为内部管理端，请勿外传链接与令牌。</div>
+  </div>
+
+  <div class="card">
+    <button class="btn" id="doUpdate" disabled>解析并更新到线上</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>使用说明</h2>
+    <div class="hint">
+      1. 每周把新的<b>价格表</b>和<b>船期表</b>拖入上方两个框。<br>
+      2. 系统会解析价格表「直送专线」sheet 与船期表，仅取五大优选仓数据。<br>
+      3. 首次粘贴你申请的 GitHub 令牌（浏览器会记住），点「解析并更新到线上」，覆盖仓库里的 data.json（<b>只保留最新一份</b>）。<br>
+      4. 团队打开查价页<b>刷新</b>即见最新报价。查询端是公开网页，无需令牌、不下载原始 Excel。<br>
+      <a class="link" href="index.html">← 返回查价页</a>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="_datecheck.js"></script>
+<script src="parse-excel.js"></script>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  // GitHub 仓库配置：管理端用令牌把 data.json 写回该仓库
+  var GH_OWNER='sugera1', GH_REPO='send-price', GH_BRANCH='main', GH_PATH='data.json';
+  var TOKEN_KEY='send_price_gh_token';   // 令牌存本机浏览器，不外传
+  var priceFile=null, schedFile=null, priceWeekOk=false, schedWeekOk=false;
+
+  function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show')},1800)}
+  function setStatus(cls,html){var s=$('#status');s.className='status '+cls;s.innerHTML=html}
+  function checkReady(){ $('#doUpdate').disabled=!(priceFile&&schedFile) }
+
+  // 读取本机保存的令牌，填入输入框
+  (function(){
+    try{ var t=localStorage.getItem(TOKEN_KEY); if(t){ $('#pw').value=t } }catch(e){}
+  })();
+
+  function bindDrop(dropId, inputId, nameId, onFile){
+    var drop=$(dropId), input=$(inputId);
+    drop.addEventListener('click',function(){input.click()});
+    input.addEventListener('change',function(){ if(input.files[0]) onFile(input.files[0]) });
+    ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('hover')})});
+    ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('hover')})});
+    drop.addEventListener('drop',function(e){ if(e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]) });
+  }
+  function attachName(file, nameEl){
+    file.__name=file.name;                 // File 对象加 name 供 parse-excel 用
+    nameEl.textContent='✓ '+file.name;
+  }
+  // 价格表文件名必须含 VIP，否则高亮警示、阻止直接更新
+  function priceLooksVip(file){
+    return /vip/i.test(file.name);
+  }
+  function refreshVipWarn(){
+    var nameEl=$('#priceName'), warnEl=$('#priceWarn'), drop=$('#dropPrice'), badge=$('#vipBadge'), banner=$('#vipBanner');
+    if(!priceFile){ warnEl.classList.remove('show'); nameEl.classList.remove('warn'); badge.classList.remove('ok'); drop.classList.remove('ok','err'); banner.classList.remove('hide'); return }
+    var vip=priceLooksVip(priceFile), ok=vip&&priceWeekOk;
+    banner.classList.toggle('hide',ok);   // 已识别正确则收起顶部提醒，避免太多重点
+    warnEl.classList.toggle('show',!vip);
+    nameEl.classList.toggle('warn',!vip);
+    badge.classList.toggle('ok',ok);
+    drop.classList.remove('vip-drop','ok','err');
+    drop.classList.add(ok?'ok':'err');
+  }
+  // —— 周次核对（全部本地计算，零积分）——
+  function setNote(el, cls, html){
+    if(!html){ el.className='weeknote'; el.textContent=''; return }
+    el.className='weeknote show '+cls; el.innerHTML=html;
+  }
+  function refreshWeekCheck(){
+    priceWeekOk=false; schedWeekOk=false;
+    var DC=window.DateCheck;
+    if(!DC) return;
+    var cw=DC.currentWeek(), cwLabel=DC.weekLabel(cw);
+    var pNote=$('#priceWeekNote'), sNote=$('#schedWeekNote'), pair=$('#pairNote');
+    var pWeek=null, sWeek=null, vipOk=priceFile?priceLooksVip(priceFile):false;
+
+    // 价格表：非 VIP 直接不核对日期，避免显示「日期正确」等误导线索
+    if(priceFile && vipOk){
+      var pd=DC.priceDateFromFile(priceFile.name);
+      if(pd){
+        pWeek=DC.isoWeek(new Date(DC.metaYear({updatedAt:new Date().toISOString()}),pd.month-1,pd.day)).key;
+        if(pWeek!==cw){
+          setNote(pNote,'bad','⚠ 价格表日期 <b>'+pd.label+'</b> 属于 '+DC.weekLabel(pWeek)+'，而本周是 '+cwLabel+'。可能误传了旧的历史报价表，请核对！');
+        }else{
+          priceWeekOk=true;
+          setNote(pNote,'good','✓ 价格表日期 '+pd.label+' 与本周（'+cwLabel+'）一致。');
+        }
+      }else{
+        setNote(pNote,'bad','⚠ 未能从文件名识别价格表日期，请核对是否为当周表。');
+      }
+    }else{ setNote(pNote,'','') }
+
+    // 船期表：从文件名 WKxx -> 周次，与本周比较
+    if(schedFile){
+      var sw=DC.schedWeekFromFile(schedFile.name);
+      if(sw){
+        sWeek=sw.key;
+        if(sWeek!==cw){
+          setNote(sNote,'bad','⚠ 船期表为 <b>'+DC.weekLabel(sWeek)+'</b>，而本周是 '+cwLabel+'。请确认是否误传了旧船期表。');
+        }else{
+          schedWeekOk=true;
+          setNote(sNote,'good','✓ 船期表 '+DC.weekLabel(sWeek)+' 与本周一致。');
+        }
+      }else{
+        setNote(sNote,'bad','⚠ 未能从文件名识别船期周次，请核对。');
+      }
+    }else{ setNote(sNote,'','') }
+    var sd=$('#dropSched');
+    sd.classList.remove('ok','err');
+    if(schedFile) sd.classList.add(schedWeekOk?'ok':'err');
+
+    // 次周场景：价格表已是本周，但船期表未传或非本周 -> 提醒更新船期表
+    if(priceFile && vipOk && pWeek===cw){
+      if(!schedFile){
+        setNote(pair,'bad','⚠ 价格表已更新到本周，但还没有上传<b>船期表</b>。请同时上传本周船期表，否则团队看到的船期仍是旧的！');
+      }else if(sWeek && sWeek!==cw){
+        setNote(pair,'bad','⚠ 价格表是本周（'+cwLabel+'），但船期表仍是 '+DC.weekLabel(sWeek)+'。请更新为本周船期表，否则船期数据仍是旧的！');
+      }else{
+        setNote(pair,'good','✓ 价格表与船期表均为本周（'+cwLabel+'），可以更新。');
+      }
+    }else{ setNote(pair,'','') }
+  }
+  bindDrop('#dropPrice','#filePrice','#priceName',function(f){
+    priceFile=f; attachName(f,$('#priceName')); $('#dropPrice').classList.add('filled'); refreshWeekCheck(); refreshVipWarn(); checkReady();
+  });
+  bindDrop('#dropSched','#fileSched','#schedName',function(f){
+    schedFile=f; attachName(f,$('#schedName')); $('#dropSched').classList.add('filled'); refreshWeekCheck(); checkReady();
+  });
+
+  function readFile(f){
+    return new Promise(function(res,rej){
+      var r=new FileReader();
+      r.onload=function(){ res(new Uint8Array(r.result)) };
+      r.onerror=rej; r.readAsArrayBuffer(f);
+    });
+  }
+
+  // 通过 GitHub Contents API 写回 data.json（需令牌，含读 sha + 提交两步）
+  function b64unicode(str){
+    var bytes=new TextEncoder().encode(str), bin='';
+    for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  async function writeDataJson(token, payload){
+    var api='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO+'/contents/'+GH_PATH;
+    var headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'};
+    // 1) 取当前文件的 sha（更新已存在文件必须带 sha）
+    var sha=null;
+    var cur=await fetch(api+'?ref='+GH_BRANCH,{headers:headers});
+    if(cur.ok){ var cj=await cur.json(); sha=cj.sha }
+    else if(cur.status!==404){ throw new Error('读取现有 data.json 失败（HTTP '+cur.status+'）') }
+    // 2) 提交新内容
+    var body={ message:'更新报价 '+payload.META.priceVersion+' / '+payload.META.scheduleWeek,
+      content:b64unicode(JSON.stringify(payload,null,2)), branch:GH_BRANCH };
+    if(sha) body.sha=sha;
+    var put=await fetch(api,{method:'PUT',headers:headers,body:JSON.stringify(body)});
+    if(!put.ok){
+      var msg=put.status===401?'令牌无效或已过期，请重新申请并粘贴':
+              put.status===403?'令牌权限不足，请确认勾选了 Contents 的 Read and write':
+              '写入失败（HTTP '+put.status+'）';
+      throw new Error(msg);
+    }
+    return true;
+  }
+
+  $('#doUpdate').onclick=async function(){
+    var pw=$('#pw').value.trim();
+    if(!pw || pw.indexOf('github_pat_')!==0){ setStatus('err','✗ 请粘贴以 github_pat_ 开头的 GitHub 令牌。'); return }
+    // 价格表非 VIP 时二次确认，防止误传同行表导致数据源错乱
+    if(!priceLooksVip(priceFile)){
+      var ok=window.confirm('⚠ 价格表文件名不含「VIP」，很可能是同行的报价表。\n当前文件：'+priceFile.name+
+        '\n\n传错会使整份数据源出错。确定仍要按此文件更新吗？');
+      if(!ok){ setStatus('err','已取消更新，请核对价格表文件（应使用 VIP 报价表）。'); return }
+    }
+    // 周次核对：价格表或船期表非本周时二次确认，防止误传旧文件 / 忘传船期
+    var DC=window.DateCheck;
+    if(DC){
+      var cw=DC.currentWeek(), cwL=DC.weekLabel(cw), problems=[];
+      var pd=DC.priceDateFromFile(priceFile.name);
+      if(pd){
+        var pw=DC.isoWeek(new Date(DC.metaYear({updatedAt:new Date().toISOString()}),pd.month-1,pd.day)).key;
+        if(pw!==cw) problems.push('价格表日期 '+pd.label+'（'+DC.weekLabel(pw)+'）不是本周');
+      }
+      var sw=DC.schedWeekFromFile(schedFile.name);
+      if(sw && sw.key!==cw) problems.push('船期表 '+DC.weekLabel(sw.key)+' 不是本周');
+      if(problems.length){
+        var ok2=window.confirm('⚠ 上传的文件与本周（'+cwL+'）不一致：\n• '+problems.join('\n• ')+
+          '\n\n本周是 '+cwL+'。继续更新会让团队查到旧数据。确定仍要继续吗？');
+        if(!ok2){ setStatus('err','已取消更新，请核对文件周次（应为本周 '+cwL+'）。'); return }
+      }
+    }
+    $('#doUpdate').disabled=true;
+    setStatus('info','正在解析 Excel…');
+    try{
+      if(typeof XLSX==='undefined') throw new Error('SheetJS 未加载，请检查网络后刷新');
+      var pf=await readFile(priceFile), sf=await readFile(schedFile);
+      pf.__name=priceFile.name; sf.__name=schedFile.name;
+      var parsed=window.ExcelParser.parse(pf,sf);
+      var payload=parsed.payload;
+      setStatus('info','解析完成：价格 '+parsed.stat.priceRows+' 行、船期 '+parsed.stat.schedRows+' 行，版本 '+
+        payload.META.priceVersion+' / '+payload.META.scheduleWeek+'。正在写入仓库…');
+      $('#stat').style.display='flex';
+      $('#stat').innerHTML='<div><b>'+parsed.stat.priceRows+'</b><span>价格行</span></div>'+
+        '<div><b>'+parsed.stat.schedRows+'</b><span>船期行</span></div>'+
+        '<div><b>'+payload.META.priceVersion+'</b><span>价格版本</span></div>'+
+        '<div><b>'+payload.META.scheduleWeek+'</b><span>船期周次</span></div>';
+
+      await writeDataJson(pw, payload);
+      try{ localStorage.setItem(TOKEN_KEY,pw) }catch(e){}  // 记住令牌
+      setStatus('ok','✓ 更新成功！团队打开查价页刷新即可看到最新报价。<br>'+
+        '<span style="font-size:12px">（若个别设备仍显示旧数据，让其用无痕窗口打开，或在查价页地址后加 <code>?refresh=1</code> 强制刷新一次）</span>');
+      toast('已更新 ✓');
+    }catch(e){
+      setStatus('err','✗ 更新失败：'+(e&&e.message?e.message:String(e)));
+    }finally{
+      checkReady();
+    }
+  };
+})();
+</script>
+</body>
+</html>
