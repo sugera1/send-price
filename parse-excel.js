@@ -263,23 +263,26 @@
     }
     if(!headerRows.length)
       throw new Error('船期表表头无法识别（找不到「截货时间」表头行），已拦截更新。');
+    var colRegion=findColRaw(grid,headerRows[0],'区域',maxC);
+    if(colRegion<0) colRegion=0;
 
     headerRows.forEach(function(hr){
-      var region=key(cell(hr,0));
+      var region=key(cell(hr,colRegion));
       if(SCHED_REGIONS.indexOf(region)<0){
-        // 表头行 A 列常为「区域」二字，区域名在紧随其后的数据行/合并区
+        // 表头行「区域」列常为区域二字或合并区，区域名可能在紧随其后的数据行
         for(var rr=hr+1; rr<=Math.min(lastR,hr+6); rr++){
-          var cand=key(cell(rr,0));
+          var cand=key(cell(rr,colRegion));
           if(SCHED_REGIONS.indexOf(cand)>=0){ region=cand; break }
         }
       }
       if(SCHED_REGIONS.indexOf(region)<0) return;
       var cutStart=findColRaw(grid,hr,'截货时间',maxC);
+      var channel=findColRaw(grid,hr,'FBA渠道',maxC);
       var voyage=findColRaw(grid,hr,'船名航次',maxC);
       var etd=findColRaw(grid,hr,'ETD',maxC);
       var eta=findColRaw(grid,hr,'ETA',maxC);
-      if(cutStart<0||voyage<0||etd<0||eta<0)
-        throw new Error('船期表 '+region+' 区块表头不完整（需含 截货时间/船名航次/ETD/ETA），已拦截更新。');
+      if(cutStart<0||channel<0||voyage<0||etd<0||eta<0)
+        throw new Error('船期表 '+region+' 区块表头不完整（需含 FBA渠道/截货时间/船名航次/ETD/ETA），已拦截更新。');
       // 仓名行只读原始单元格锚点：横向合并的仓名不能重复覆盖到相邻列
       var names={}, nameRow=grid[hr+1]||[], stopCol=findColRaw(grid,hr+1,'起运港',maxC);
       if(stopCol<0) stopCol=cutStart+10;
@@ -289,7 +292,7 @@
       }
       if(!Object.keys(names).length)
         throw new Error('船期表 '+region+' 区块未识别到截货仓名列，已拦截更新。');
-      schedCols[region]={cutStart:cutStart+1,voyage:voyage+1,etd:etd+1,eta:eta+1,cutNames:names,byWh:{}};
+      schedCols[region]={cutStart:cutStart+1,channel:channel+1,voyage:voyage+1,etd:etd+1,eta:eta+1,cutNames:names,byWh:{}};
     });
 
     var sMissing=SCHED_REGIONS.filter(function(rg){return !schedCols[rg]});
@@ -310,7 +313,7 @@
 
     var SCHEDULE={华南:[],华东:[],福建:[],青岛:[],天津:[]};
     for(var r=0;r<=lastR;r++){
-      var region=key(cell(r,0));
+      var region=key(cell(r,colRegion));
       var sc=schedCols[region];
       if(!sc) continue;
       var voyage=txt(cell(r,sc.voyage-1));
@@ -336,7 +339,7 @@
       var c=p.regionCols[rg];
       lines.push('  '+rg+'：含税 '+colName(c.tax)+' / 自税 '+colName(c.duty)+' / 全程时效 '+colName(c.time));
     });
-    lines.push('船期截货列自动识别：');
+    lines.push('船期列自动识别（渠道 '+colName(s.schedCols['华南'].channel)+' / ETD '+colName(s.schedCols['华南'].etd)+' / ETA '+colName(s.schedCols['华南'].eta)+'）：');
     SCHED_REGIONS.forEach(function(rg){
       var sc=s.schedCols[rg];
       lines.push('  '+rg+'：'+Object.keys(sc.byWh).map(function(w){return w+'='+colName(sc.byWh[w])}).join('、'));
@@ -349,7 +352,7 @@
       var p=parsePrice(priceFile), s=parseSchedule(schedFile);
       return {
         payload:{
-          SCHEMA_VERSION:2,
+          SCHEMA_VERSION:3,
           META:{priceVersion:p.version, scheduleWeek:s.week, updatedAt:new Date().toISOString().slice(0,10)},
           WAREHOUSES:WAREHOUSES_DEFAULT,
           CHANNEL_GROUPS:CHANNEL_GROUPS,
