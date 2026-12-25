@@ -332,7 +332,9 @@
   function warehouses(){ return window.DATA ? window.DATA.WAREHOUSES : WAREHOUSES }
   function channelGroups(){ return window.DATA ? window.DATA.CHANNEL_GROUPS : CHANNEL_GROUPS }
   function data(){ return window.DATA || {
-    PRICE_ROWS:PRICE_ROWS, SCHEDULE:SCHEDULE, FIVE_WAREHOUSES:FIVE_WAREHOUSES, REGION_COLS:REGION_COLS
+    SCHEMA_VERSION:SCHEMA_VERSION, META:META, WAREHOUSES:WAREHOUSES, CHANNEL_GROUPS:CHANNEL_GROUPS,
+    PRICE_ROWS:PRICE_ROWS, SCHEDULE:SCHEDULE, FIVE_WAREHOUSES:FIVE_WAREHOUSES,
+    REGION_COLS:REGION_COLS, PRICE_COL_MAP:PRICE_COL_MAP, SCHED_COLS:SCHED_COLS
   } }
 
   if(window.GHData && window.GHData.onData){
@@ -438,19 +440,22 @@
   }
   function fmtNum(n){ return (Math.round(n*10)/10).toString(); }
 
-  function getSchedule(region, channel, cargoIdx){
-    var d=data();
+  function getSchedule(region, channel, w){
+    var d=data(), sc=d.SCHED_COLS && d.SCHED_COLS[region];
     var rows=(d.SCHEDULE[region]||[]).map(function(s){return s.split('|')})
       .filter(function(c){return c[4]===channel});
     if(!rows.length) return null;
+    // 截货列优先按表头自动识别的仓库名映射取，旧数据回退 cargoIdx
+    var cutIdx=(sc && sc.byWh && sc.byWh[w.label]!=null) ? sc.byWh[w.label] : (8+w.cargoIdx);
+    var etdIdx=(sc && sc.etd) || 15, etaIdx=(sc && sc.eta) || 16;
     var cut='';
     for(var i=0;i<rows.length;i++){
-      var v=(rows[i][8+cargoIdx]||'').trim();
+      var v=(rows[i][cutIdx]||'').trim();
       if(v && v!=='*'){cut=v;break;}
     }
     if(!cut) cut='*';
-    var etd=rows.map(function(c){return padDate(c[15])}).filter(Boolean).join('/');
-    var eta=rows.map(function(c){return padDate(c[16])}).filter(Boolean).join('/');
+    var etd=rows.map(function(c){return padDate(c[etdIdx])}).filter(Boolean).join('/');
+    var eta=rows.map(function(c){return padDate(c[etaIdx])}).filter(Boolean).join('/');
     return {cut:cut,etd:etd,eta:eta,n:rows.length};
   }
 
@@ -476,7 +481,10 @@
     if(isStale){ toast('报价已过期，请提醒管理端更新后再查询'); return }
     if(!state.wh){ toast('请先选择国内仓'); whInput.focus(); renderWhOpts(''); return }
     var w=state.wh, duty=state.duty, d=data();
-    var col=d.REGION_COLS[w.priceArea];
+    var col=d.REGION_COLS && d.REGION_COLS[w.priceArea];
+    if(!col || col.tax==null || col.duty==null || col.time==null){
+      toast('该仓库的价格列映射缺失，请管理端重新上传本周报价表'); return;
+    }
     var channels=Object.keys(state.channels).filter(function(c){return state.channels[c]});
     if(!channels.length){ toast('请至少选择一个渠道'); return }
     var adj=parseFloat(duty==='含税'?$('#adjTax').value:$('#adjDuty').value)||0;  // 带符号：正加负减，0不调
@@ -493,9 +501,13 @@
         if(d.FIVE_WAREHOUSES.indexOf(wh)<0) return;
         var base=parseFloat(c[col[duty==='含税'?'tax':'duty']]);
         if(isNaN(base)) return;
+        var tm=c[col.time]||'';
+        if(tm && tm!=='*' && !/自然日|天|小时/.test(tm)){
+          toast('「'+w.priceArea+'」时效列内容异常，请管理端重新上传本周报价表'); return;
+        }
         var final=+(base+adj).toFixed(2);
-        results.push({channel:channel,wh:wh,price:final,time:c[col.time]||'',
-          sched:getSchedule(w.region,channel,w.cargoIdx),unit:duty==='含税'?'KG':'CBM'});
+        results.push({channel:channel,wh:wh,price:final,time:tm,
+          sched:getSchedule(w.region,channel,w),unit:duty==='含税'?'KG':'CBM'});
       });
     });
 

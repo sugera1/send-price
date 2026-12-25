@@ -115,6 +115,10 @@
     </div>
     <div class="weeknote" id="pairNote" style="margin-top:12px"></div>
     <div class="stat" id="stat"></div>
+    <details id="schemaBox" style="display:none;margin-top:10px;font-size:12px;color:#475569">
+      <summary style="cursor:pointer;color:#1e40af;font-weight:650">✓ 已按表头自动识别列结构 · 点击查看识别结果</summary>
+      <pre id="schemaText" style="white-space:pre-wrap;font:12px/1.6 Consolas,monospace;background:#f8fafc;border:1px solid var(--line);padding:10px;border-radius:8px;margin:8px 0 0"></pre>
+    </details>
   </div>
 
   <div class="card">
@@ -132,7 +136,7 @@
     <h2>使用说明</h2>
     <div class="hint">
       1. 每周把新的<b>价格表</b>和<b>船期表</b>拖入上方两个框。<br>
-      2. 系统会解析价格表「直送专线」sheet 与船期表，仅取五大优选仓数据。<br>
+      2. 系统按<b>表头文字自动识别</b>价格列与船期截货列（不写死列号），仅取五大优选仓数据；若表头缺列或列内容错位会直接拦截，不会静默显示错价。<br>
       3. 输入管理口令（管理员告知），点「解析并更新到线上」，覆盖仓库里的 data.json（<b>只保留最新一份</b>）。<br>
       4. 团队打开查价页<b>刷新</b>即见最新报价。查询端是公开网页，无需口令、不下载原始 Excel。<br>
       <a class="link" href="index.html">← 返回查价页</a>
@@ -330,12 +334,18 @@
         '<div><b>'+parsed.stat.schedRows+'</b><span>船期行</span></div>'+
         '<div><b>'+payload.META.priceVersion+'</b><span>价格版本</span></div>'+
         '<div><b>'+payload.META.scheduleWeek+'</b><span>船期周次</span></div>';
+      var sb=$('#schemaBox');
+      if(payload.SCHEMA_INFO){
+        $('#schemaText').textContent=payload.SCHEMA_INFO;
+        sb.style.display='block';
+      }else{ sb.style.display='none' }
 
       await writeDataJson(BUILTIN_TOKEN, payload);
       setStatus('ok','✓ 更新成功！团队打开查价页刷新即可看到最新报价。<br>'+
         '<span style="font-size:12px">（若个别设备仍显示旧数据，让其用无痕窗口打开，或在查价页地址后加 <code>?refresh=1</code> 强制刷新一次）</span>');
       toast('已更新 ✓');
     }catch(e){
+      $('#schemaBox').style.display='none';
       setStatus('err','✗ 更新失败：'+(e&&e.message?e.message:String(e)));
     }finally{
       checkReady();
